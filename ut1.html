@@ -32,7 +32,7 @@ label,.label{display:block;font-weight:500;margin:0 0 9px}
 .field{display:flex;align-items:center;height:54px;background:var(--field);border-radius:10px;padding:0 15px;gap:10px;width:100%;min-width:0;position:relative}
 /* 16px 미만이면 iOS가 확대하므로, 16px로 두고 75%로 줄여 12px처럼 보이게 함 */
 .field input{flex:none;width:133.333%;min-width:0;height:100%;outline:0;font-size:16px;text-overflow:ellipsis;transform:scale(.75);transform-origin:left center}
-.field:has(.shuffle) input{width:calc((100% - 43px)/.75)}
+.field:has(.shuffle) input{width:calc((100% - 43px)/.75);margin-right:calc((100% - 43px)*-.3334)}
 .field:focus-within{box-shadow:inset 0 0 0 1px #bbb}
 input::placeholder{color:var(--sub)}
 .right input,.right .val{text-align:right;flex:1}
@@ -274,4 +274,5 @@ $('copy').onclick=async()=>{let ok=true;try{await navigator.clipboard.writeText(
  $('modal').hidden=true;
  show('done')};
 </script>
+<script type="text/javascript" src="https://api.useberry.com/integrations/liveUrl/scripts/useberryScript.js"></script>
 </body></html>
