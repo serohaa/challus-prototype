@@ -1,0 +1,277 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>챌러스 프로토타입</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* Layout: 375px 앱 화면 한 개. 좁은 화면은 전체화면, 넓은 화면은 가운데 정렬. 앱 디자인 그대로 라이트 단일 테마 */
+:root{color-scheme:light;--ink:#222;--sub:#888;--field:#f4f4f4;--line:#ddd;--bg:#fff;--stage:#ececec}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:var(--stage);color:var(--ink);font:12px/1.4 Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;display:flex;justify-content:center;align-items:center}
+button,input{font:inherit;color:inherit;border:0;background:none}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid #4a7dff;outline-offset:1px}
+#app{position:relative;width:375px;height:min(812px,100%);background:var(--bg);overflow:hidden}
+@media (max-width:500px){body{background:var(--bg)}#app{width:100%;height:100%}}
+.screen{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:0 25px 30px}
+.logo{display:block;width:111px;margin:0 auto}
+/* home */
+#home{display:flex;flex-direction:column;padding-bottom:32px}
+.top{display:flex;align-items:center;margin:62px 0 0 6px;gap:21px}
+.top .logo{margin:0 auto 0 0}
+.top button{width:24px;height:26px;display:grid;place-items:center}
+.hello{text-align:center;font-size:15px;font-weight:500;line-height:25px;margin-top:130px}
+.sym{width:101px;margin:40px auto 0;display:block}
+.actions{margin-top:auto;padding-top:30px;display:grid;gap:20px}
+.big{height:65px;border-radius:20px;background:var(--ink);color:#fff;font-size:15px;font-weight:500;width:100%;flex:none}
+.big:disabled{background:var(--line);color:var(--sub);cursor:default}
+/* form */
+.head{position:relative;height:130px;padding-top:63px}
+.back{position:absolute;left:-11px;top:53px;width:44px;height:44px;display:grid;place-items:center}
+label,.label{display:block;font-weight:500;margin:0 0 9px}
+.req::after{content:" *";color:var(--sub);font-weight:400}
+.group{margin-bottom:31px}
+.field{display:flex;align-items:center;height:54px;background:var(--field);border-radius:10px;padding:0 15px;gap:10px;width:100%;min-width:0;position:relative}
+/* 16px 미만이면 iOS가 확대하므로, 16px로 두고 75%로 줄여 12px처럼 보이게 함 */
+.field input{flex:none;width:133.333%;min-width:0;height:100%;outline:0;font-size:16px;text-overflow:ellipsis;transform:scale(.75);transform-origin:left center}
+.field:has(.shuffle) input{width:calc((100% - 43px)/.75)}
+.field:focus-within{box-shadow:inset 0 0 0 1px #bbb}
+input::placeholder{color:var(--sub)}
+.right input,.right .val{text-align:right;flex:1}
+.empty{color:var(--sub)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:15px 30px;position:relative}
+.two small{display:block;font-size:9px;color:#555;margin-bottom:5px}
+.dash{position:absolute;left:50%;bottom:17px;transform:translateX(-50%);color:var(--sub)}
+.shuffle{width:44px;height:44px;margin-right:-11px;display:grid;place-items:center;flex:none}
+.pop{position:absolute;z-index:3;top:calc(100% + 8px);background:#fff;border-radius:20px;box-shadow:0 4px 22px rgba(0,0,0,.14)}
+#periodList{right:0;width:100%;padding:0 20px}
+#periodList button{display:block;width:100%;height:54px;text-align:right;border-bottom:1px solid var(--line)}
+#periodList button:last-child{border:0}
+#cal{left:0;width:260px;padding:14px}
+#endCal{right:0;width:260px;padding:14px}
+.days button:disabled{cursor:default}
+.days button:disabled b{color:#c4c4c4}
+.calhead{display:flex;justify-content:space-between;align-items:center;font-weight:700}
+.calhead button{width:36px;height:32px;font-size:18px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;margin-top:6px;font-variant-numeric:tabular-nums}
+.days span{color:var(--sub);font-size:10px;padding:4px 0}
+.days button{height:42px;display:flex;flex-direction:column;align-items:center}
+.days button b{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:400;flex:none}
+.days button.on b{background:var(--ink);color:#fff}
+.days button small{font-size:9px;line-height:11px;color:#000}
+.tabs{display:flex;gap:7px;margin-bottom:8px}
+.tabs button{width:75px;height:34px;border-radius:17px;background:var(--field);font-weight:500}
+.tabs button[aria-pressed=true]{background:var(--ink);color:#fff}
+/* invite & done */
+#modal{position:absolute;inset:0;z-index:5;background:rgba(0,0,0,.48);backdrop-filter:blur(4px);display:grid;place-items:center;padding:32px}
+.card{position:relative;background:#fff;border-radius:26px;width:100%;max-width:311px;padding:50px 20px 20px;text-align:center}
+.close{position:absolute;right:6px;top:6px;width:44px;height:44px;display:grid;place-items:center}
+.chip{display:inline-block;max-width:100%;overflow-wrap:anywhere;margin-top:28px;padding:5px 12px;border-radius:13px;background:var(--line);font-size:11px}
+.card p{font-size:14px;font-weight:700;margin:14px 0 30px;word-break:keep-all}
+.code{display:flex;justify-content:center;gap:10px;margin-bottom:37px}
+.code b{width:40px;height:50px;border-radius:10px;background:var(--field);display:grid;place-items:center;font-size:19px}
+#done{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px}
+#done h1{font-size:18px;margin-top:24px}
+#done .muted{color:var(--sub);font-size:13px}
+#goHome{position:absolute;left:25px;right:25px;bottom:30px;width:auto}
+.sheetwrap,.dim{position:absolute;inset:0;z-index:5;background:rgba(0,0,0,.48);display:flex}
+.sheetwrap{align-items:flex-end}
+.dim{align-items:center;justify-content:center;padding:32px}
+.sheet{width:100%;max-height:100%;overflow-y:auto;background:#fff;border-radius:26px 26px 0 0;padding:20px 25px 25px}
+.sheethead{display:flex;justify-content:space-between;align-items:center;font-size:15px}
+.sheethead button{color:var(--sub);min-width:44px;height:32px;text-align:right}
+#timeNow{display:block;text-align:center;font-size:30px;font-weight:700;margin:10px 0 14px;font-variant-numeric:tabular-nums}
+.opts{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.opts.ampm{grid-template-columns:1fr 1fr}
+.opts button{height:40px;border-radius:10px;background:var(--field);font-variant-numeric:tabular-nums}
+.opts button[aria-pressed=true]{background:var(--ink);color:#fff}
+.optlabel{margin:14px 0 6px;font-weight:500}
+.sheetbtns{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:20px}
+.sheetbtns .big{height:54px;border-radius:16px}
+.big.sec{background:var(--field);color:var(--ink)}
+.ask h2{font-size:15px;word-break:keep-all}
+.card.ask p{font-size:12px;font-weight:400;color:#555;margin:10px 0 22px}
+.ask .big{height:54px;border-radius:16px;margin-top:8px;font-size:14px}
+#home.has .hello{margin-top:56px}
+#rooms{margin-top:36px}
+#rooms h2{font-size:12px;margin:0 2px 12px}
+.rcard{display:grid;grid-template-columns:1fr auto;align-items:center;row-gap:6px;text-align:left;width:100%;background:#f8f8f8;border-radius:16px;padding:16px 24px 18px 27px;margin-bottom:12px;cursor:default}
+.rcard .rn{font-size:12px}.rcard .rn small{color:var(--sub);font-size:10px;margin-left:4px}
+.rcard .rd{justify-self:end;background:var(--ink);color:#fff;border-radius:10px;padding:2px 9px;font-size:9px}
+.rcard strong{font-size:15px}.rcard em{justify-self:end;font-style:normal;font-weight:700;white-space:nowrap}
+</style>
+<style>[hidden]{display:none!important}img{max-width:100%}</style></head><body><main id="app">
+<section class="screen" id="home">
+  <div class="top"><img class="logo" data-img="logo" alt="Challus">
+    <button aria-label="기록 관리"><svg width="24" height="24" viewBox="0 0 24 24"><rect x="1" y="3" width="22" height="20" rx="4" fill="#222"/><path d="M7 0v6M17 0v6" stroke="#222" stroke-width="3"/><path d="M9 17l6-6" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></button>
+    <button aria-label="알림"><svg width="22" height="24" viewBox="0 0 22 24" fill="#222"><path d="M11 1c5 0 7 4 7 8v6l3 4H1l3-4V9c0-4 2-8 7-8z"/><circle cx="11" cy="21" r="3"/></svg></button>
+    <button aria-label="내 정보"><svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#222"/><circle cx="12" cy="9" r="4" fill="#fff"/><path d="M4.500 19c2-6 13-6 15 0-4 4-11 4-15 0z" fill="#fff"/></svg></button>
+  </div>
+  <p class="hello"><b>챌러</b> 님<br>친구들과 함께하는 챌린지로<br>매일매일 목표를 실천해 보세요!</p>
+  <img class="sym" data-img="sym" alt="">
+  <section id="rooms" hidden><h2>챌린지 그룹</h2><div id="roomList"></div></section>
+  <div class="actions"><button class="big" id="create">챌린지 만들기</button><button class="big">챌린지 참여하기</button></div>
+</section>
+
+<section class="screen" id="form" hidden>
+  <div class="head"><button class="back" id="back" aria-label="뒤로가기"><svg width="12" height="22" viewBox="0 0 12 22" fill="none" stroke="#444" stroke-width="2" stroke-linecap="round"><path d="M10 2L2 11l8 9"/></svg></button><img class="logo" data-img="logo" alt="Challus"></div>
+  <div class="group"><label class="req" for="name">그룹 이름</label><div class="field"><input id="name" maxlength="20" placeholder="내용을 입력하세요" autocomplete="off"></div></div>
+  <div class="group"><label class="req" for="goal">챌린지 목표</label><div class="field"><input id="goal" maxlength="30" placeholder="챌린지 목표를 입력하세요" autocomplete="off"><button class="shuffle" id="shuffle" aria-label="추천 목표 섞기"><svg width="22" height="18" viewBox="0 0 22 18" fill="none" stroke="#000" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h4l8 10h5M2 14h4l8-10h5M16 1l3 3-3 3M16 11l3 3-3 3"/></svg></button></div></div>
+  <div class="group"><div class="label req">챌린지 기간</div>
+    <div class="two">
+      <div><small>시작일자</small><div style="position:relative"><button class="field right" id="dateBtn"><svg width="16" height="16" viewBox="0 0 16 16" fill="#ddd"><rect y="2" width="16" height="14" rx="2"/><path d="M3 0h2v4H3zM11 0h2v4h-2z"/></svg><span class="val empty" id="dateVal">YY-MM-DD</span></button><div class="pop" id="cal" hidden></div></div></div>
+      <div><small>챌린지 기간</small><div style="position:relative"><button class="field" id="periodBtn"><span class="empty" id="periodVal" style="flex:1;text-align:left">기간설정</span><svg width="12" height="8" viewBox="0 0 12 8" fill="none" stroke="#222" stroke-width="2"><path d="M1 1l5 5 5-5"/></svg></button><div class="pop" id="periodList" hidden></div><div class="pop" id="endCal" hidden></div></div></div>
+    </div></div>
+  <div class="group"><label for="count">인증 횟수</label><div class="field"><input id="count" inputmode="numeric" maxlength="2" placeholder="매일 인증할 게시글의 횟수를 입력하세요" autocomplete="off"></div></div>
+  <div class="group"><div class="label">인증 시간</div>
+    <div class="two">
+      <button class="field right" id="startBtn" aria-label="시작 시간 선택"><svg width="16" height="16"><circle cx="8" cy="8" r="8" fill="#ddd"/><path d="M8 4v4l3 2" stroke="#fff" fill="none" stroke-width="1.500"/></svg><span class="val empty" id="startVal">00:00</span></button>
+      <button class="field right" id="endBtn" aria-label="종료 시간 선택"><svg width="16" height="16"><circle cx="8" cy="8" r="8" fill="#ddd"/><path d="M8 4v4l3 2" stroke="#fff" fill="none" stroke-width="1.500"/></svg><span class="val empty" id="endVal">00:00</span></button>
+      <span class="dash">-</span>
+    </div></div>
+  <div class="group"><div class="label req">벌칙 보상 설정</div>
+    <div class="tabs"><button data-tab="penalty" aria-pressed="true">꼴등 벌칙</button><button data-tab="reward" aria-pressed="false">일등 보상</button></div>
+    <div class="field"><input id="penalty" placeholder="내용을 입력하세요" aria-label="꼴등 벌칙 내용" autocomplete="off"><input id="reward" placeholder="내용을 입력하세요" aria-label="일등 보상 내용" autocomplete="off" hidden></div></div>
+  <button class="big" id="submit" disabled>그룹 생성 및 초대</button>
+</section>
+
+<section class="screen" id="done" hidden>
+  <img class="logo" data-img="logo" alt="Challus">
+  <h1>챌린지가 성공적으로<br>개설되었어요</h1>
+  <button class="big" id="goHome">홈으로 이동</button>
+</section>
+
+<div class="sheetwrap" id="timeSheet" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="timeTitle">
+  <div class="sheethead"><b id="timeTitle"></b><button id="timeCancel">닫기</button></div>
+  <output id="timeNow"></output>
+  <div class="opts ampm" id="ampm"></div>
+  <div class="optlabel">시</div><div class="opts" id="hours"></div>
+  <div class="optlabel">분</div><div class="opts" id="mins"></div>
+  <div class="sheetbtns"><button class="big sec" id="timeClear">지우기</button><button class="big" id="timeOk">선택 완료</button></div>
+</div></div>
+
+<div class="dim" id="confirm" hidden><div class="card ask" role="alertdialog" aria-modal="true" aria-labelledby="askTitle">
+  <button class="close" id="askClose" aria-label="닫기"><svg width="16" height="16" stroke="#888" stroke-width="2" stroke-linecap="round"><path d="M1 1l14 14M15 1L1 15"/></svg></button>
+  <h2 id="askTitle"></h2>
+  <p id="askText"></p>
+  <button class="big" id="askFill"></button>
+  <button class="big sec" id="askDrop">인증 시간 없이 만들기</button>
+</div></div>
+
+<div id="modal" hidden><div class="card" role="dialog" aria-modal="true" aria-label="친구 초대">
+  <button class="close" id="close" aria-label="닫기"><svg width="16" height="16" stroke="#888" stroke-width="2" stroke-linecap="round"><path d="M1 1l14 14M15 1L1 15"/></svg></button>
+  <img class="logo" data-img="logo" alt="Challus">
+  <span class="chip" id="group"></span>
+  <p>친구들을 초대해 함께 챌린지를 진행해요!</p>
+  <div class="code"><b>A</b><b>1</b><b>3</b><b>5</b><b>7</b></div>
+  <button class="big" id="copy">초대코드 복사</button>
+</div></div>
+</main>
+<script>
+const IMG={"logo": "data:image/png;base64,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", "sym": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGUAAABQCAYAAAAAy7vRAAAHZklEQVR4Xu2dr9duQxTH97VUEgUFSUFBIV2ChqQgaRJJQqGgoJDQURC45ZIoKNxCQaHgD2B93vXMXXPnnTkzZ8935py1nM9a77o/n3P2nO/ee37smfNcuHLligm5wcxuN7N7kmv+YmZ/m9kPwnspuMXMLprZHaefmD/M7Hcz+8bMvlbcrJXrW//jAg+a2WNm9nimYSkIc8nMPjazT8zsH8H91xLsfdbMbmz8cLD7PTP7vPEzbi50RMpTZvaamd3qvPvPJw988eSRo0GMl8zs4c4bYffLZvZh53WKXOe48N1m9p2ZfdAhCJAynjazr8zseYcdrZBSXz/dp1eQYDdt/8jsLP3JWSsKD+/7TJ/RA+K8MaiRONCPZvZCj4EFSNc4FPeQskYUQp+HN4rQSJX38bB4aN702gIOJRemVRQEIY+OJjSyV5ggSGtH3gP3kArTIgopa4YgAYT5zOysL/DAkJzPzxAkwL0YUXptvoaaKDRwZMoqwTzn1eK/LjM6ZZXAmT512rxKFBq4Fc+dJnZrIM2O7ENqPOSw+RxLkcI8ZMsGwru1pxBBVM9MsyXW2JxlSRQmhltDSsD7W9iDIIDNLN24KYmyhygJtEwsiRImonuh1ZFWRcqIyZYXRjY1z9tLlAToW9zD+lykMMZPV3m3puZ5NdG2gAVPFzlR9pQGYs8rzQFYod56QJLD7Sg5URSLdiPg4edgeWaPkMJck8lUFC6yt9QVKDmL2yMncL/nHqkoygayvM2AgQKRAuohKYy6VKmLOgnC8yBVNrscPK08ui6SgQaG4hXRpxgdMf7nWnG1UmUv4EBURYGqqKJvdY3A0khRNZKaNvVteFMRJieIjJhc9HjAiRAi8KXnIhlwpNWkorgukoHUFcCzVWtoqdOonCi2F1QbJVzPc1SksAMkJv2zl7SRN3svlJCKwO4bBd2jrzQ1eKFcnO5S4e8UpKKobM45zW8Cg2/yXCOOFJeqGdgvlaISJQZ7FYUs+pNRW51c9sWiuC6QIXTwMapGx6MZlxdmQJRdEYsyspF/Dmi1KrJVDiNjRPrKMaLhqsgu2aYQ3RWFtRq9CkUDZ6Lqr1zOOEsUVWqchWpUlxv0VJkliipSXJ7nwDXpy+CyNxbFdYEMOQFG5H/VomEO1fKNayoQi6IaIeVm2a4l7MrwdaQTqZZvukVRzGAh1yDXaqkqHVRIUxWRrir0uRxnRKTkOskRnjdqfUpZU3Kt+aV9iiJP03+kkaHyvHQ0o7A31GkCqvJybg2wiXT0pfK+J6O7qzpNSM9MquwN0U3qUhS3wNWfQCqK+0IJ8SYHVTrIFZ5cM+YMIZJLmzM8sAvfxShR6EPC0FiZDlJUooQ+T7lV19Wf5CJFVQalX8Hrcse3veSqgarIJsUqt+ryHHOr5U2kGyfI2XSeiskeOwRVM2PIeZ5KFOx8u+mJtdF1rDt3ZPuy2dlGMgUqgUlTdxYM+kvkRErY9uSOlNzaV7yroxdFxMHSRgZVtKjoSl25PgV4q8LeSHebxIS9WnthydYmcpGi3BKkgNS19OCXomg22Nr9JoqcKKBMYb3UHjqCKWb2Cmq2NlEShRS2l4a2pIO9OBFbdbspiUIK20NDa6kr0CLcaLDBPeKKKYkCe2ho68Zw5jBbR7YkSmBJFHK1ag+wh9YoASJ7y1EjL4CQRElNFHjF8zRFxDv3W+iaRXeA8yhPFixGCmwZLWvTwVa2vqOMkpZIgWc6vMiLNx3Mjmx5lLSKQiFp5ktzeho6O1pK7xtoeSFDkaWOPgYPnDW6YcTV02nOihZGp6VpA05cO/vfLQrMWPhTLFNwjdEOxPVrUwac663yo/eJQuWQ4g8vxfxVuJxf433nexmx9QuzM1FUq9MluD6rwdj66MJ5eV6PxUtQV22xop7CB8KODvb8Uhrlhw10oxu3BA+X6OSH36ebJKhqsvEPMdgHsKWtgEhhB0s66cV+alRNaRlRZr0f8v9OszCtHf1BP2QjXsdb3TFziDKX8ALQxZHZIco20OcUhTlE2Q6EYfR2jkOUbWGL7Lkh8yHK9jD9oERydS5ziLIPrnln/iHKfgjCXDxE2RcUyy4pvv7pQANlgLMK5qhIYUmBIxC1ldStYbWXh0HqmLEKngMbGIVdLSmrReEGjL/vPdUaqFpyQ9UhVyUsIN51ehgsdmLzbFvDetg1uypVogQxbjtttohPxXJD/n52g0sgBie3Hsms2s60NQhy7msWe0VhvxWRkRMjZWaDc8Ri1DaFx7aqDlLFkCqJzOxSvkcUooJyJ972QCYyaoQG83n6nJGpLXz9HxM0IqMmRs6R+Bx9Dn2Pot+hzQhSPGPfUk8J38eIQRyuVJ3IjbnvVASiYEVxzfuu4fAlmewZY5b8bc1DHIQjg9i6thhIVqnuIUAUypkcsQ6HOsPr+/Dgnwa+ym8JStGIw6/xOff4uF5sL3ZuZSsgFLaxVEI1NLf75+qQt0bPN6IelPk3+iei94k1qfOYPI4lzNdWfZH1Ico4mmvyKZ7R10EdhtHFIW+N/wDqK25My8akZAAAAABJRU5ErkJggg=="};
+const $=id=>document.getElementById(id);
+document.querySelectorAll('[data-img]').forEach(i=>i.src=IMG[i.dataset.img]);
+/* 개설한 챌린지 그룹 (홈 화면에 표시) */
+let created=false;const rooms=[],t0=new Date(),today0=new Date(t0.getFullYear(),t0.getMonth(),t0.getDate());
+function ddayText(r){const [y,m,d]=r.date.split('-').map(Number);if(new Date(2000+y,m-1,d)>today0)return '시작 전';
+ const end=periodEnd(r.date,r.period);
+ const left=Math.round((end-today0)/864e5);return left>0?'D-'+left:left===0?'D-DAY':'종료'}
+function addRoom(r){rooms.unshift(r)}
+function renderHome(){$('home').classList.toggle('has',rooms.length>0);$('rooms').hidden=!rooms.length;document.querySelector('#home .sym').hidden=rooms.length>0;
+ $('roomList').replaceChildren(...rooms.map(r=>{const b=document.createElement('div');b.className='rcard';
+  b.innerHTML='<span class="rn"><span></span><small>방금 전</small></span><b class="rd"></b><strong></strong><em>1명 참여중</em>';
+  b.querySelector('.rn span').textContent=r.name;b.querySelector('.rd').textContent=ddayText(r);b.querySelector('strong').textContent=r.goal;return b}))}
+function toHome(){renderHome();show('home')}
+let period='',date='';
+const PD={'일주일':7,'2주일':14,'3주일':21};
+/* 기간 → 마지막 날. '~YY-MM-DD'는 직접 설정한 종료일 */
+function periodEnd(dt,p){const [y,m,d]=dt.split('-').map(Number);if(p[0]==='~'){const [a,b,c]=p.slice(1).split('-').map(Number);return new Date(2000+a,b-1,c)}
+ return p==='한달'?new Date(2000+y,m,d-1):new Date(2000+y,m-1,d+PD[p]-1)}
+const periodLabel=p=>p[0]==='~'?p.slice(1)+'까지':p;
+const dateOf=v=>{const [y,m,d]=v.split('-').map(Number);return new Date(2000+y,m-1,d)};
+const midnight=()=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth(),t.getDate())};
+function show(id){for(const s of ['home','form','done'])$(s).hidden=s!==id}
+$('create').onclick=()=>{created=false;show('form')};
+$('back').onclick=()=>{closePops();show('home')};
+
+function validate(){$('submit').disabled=!($('name').value.trim()&&$('goal').value.trim()&&date&&period&&($('penalty').value.trim()||$('reward').value.trim()))}
+$('form').addEventListener('input',validate);
+
+/* 목표 셔플: 추천 문구를 그대로 두고 이어서 수정 */
+const recs=['밥 먹고 바로 설거지하기','매일 30분씩 산책하기','아침에 일어나서 스트레칭하기','물 1리터 마시기','일어나서 바로 이불 개기'];
+let last=-1;
+$('shuffle').onclick=()=>{let i;do{i=Math.floor(Math.random()*recs.length)}while(i===last);last=i;$('goal').value=recs[i];validate()};
+
+function closePops(){$('cal').hidden=$('periodList').hidden=$('endCal').hidden=true}
+document.addEventListener('click',e=>{if(!e.target.closest('.pop,#dateBtn,#periodBtn'))closePops()});
+
+for(const p of ['일주일','2주일','3주일','한달']){const b=document.createElement('button');b.textContent=p;b.onclick=e=>{e.stopPropagation();period=p;$('periodVal').textContent=p;$('periodVal').classList.remove('empty');closePops();validate()};$('periodList').append(b)}
+{const b=document.createElement('button');b.textContent='직접설정';b.onclick=e=>{e.stopPropagation();closePops();const st=date?dateOf(date):midnight();emonth=period[0]==='~'?dateOf(period.slice(1)):st;emonth=new Date(emonth.getFullYear(),emonth.getMonth(),1);drawEnd();$('endCal').hidden=false;$('endCal').scrollIntoView({block:'nearest'})};$('periodList').append(b)}
+$('periodBtn').onclick=()=>{const open=$('periodList').hidden;closePops();$('periodList').hidden=!open;if(open)$('periodList').scrollIntoView({block:'nearest'})};
+
+let month=new Date();month.setDate(1);
+const two=n=>String(n).padStart(2,'0');
+function calHTML(mo,sel,min){const y=mo.getFullYear(),m=mo.getMonth(),t0=midnight();
+ let h=`<div class="calhead"><button data-m="-1" aria-label="이전 달">‹</button>${y}년 ${m+1}월<button data-m="1" aria-label="다음 달">›</button></div><div class="days">`+[...'일월화수목금토'].map(d=>`<span>${d}</span>`).join('')+'<i></i>'.repeat(new Date(y,m,1).getDay());
+ for(let d=1;d<=new Date(y,m+1,0).getDate();d++){const x=new Date(y,m,d),v=`${two(y%100)}-${two(m+1)}-${two(d)}`,past=x<min;h+=`<button data-d="${v}" class="${v===sel?'on':''}"${past?' disabled':''}><b>${d}</b>${+x===+t0?'<small>오늘</small>':''}</button>`}
+ return h+'</div>'}
+let emonth=new Date();emonth.setDate(1);
+function drawCal(){$('cal').innerHTML=calHTML(month,date,midnight())}
+const endMin=()=>{const t=midnight();return date&&dateOf(date)>t?dateOf(date):t};
+function drawEnd(){$('endCal').innerHTML=calHTML(emonth,period[0]==='~'?period.slice(1):'',endMin())}
+$('dateBtn').onclick=()=>{const open=$('cal').hidden;closePops();if(open){drawCal();$('cal').hidden=false;$('cal').scrollIntoView({block:'nearest'})}};
+$('cal').onclick=e=>{e.stopPropagation();const b=e.target.closest('button');if(!b||b.disabled)return;
+ if(b.dataset.m){month.setMonth(month.getMonth()+Number(b.dataset.m));drawCal()}
+ else{date=b.dataset.d;$('dateVal').textContent=date;$('dateVal').classList.remove('empty');
+  if(period[0]==='~'&&periodEnd(date,period)<dateOf(date)){period='';$('periodVal').textContent='기간설정';$('periodVal').classList.add('empty')}
+  closePops();validate()}};
+$('endCal').onclick=e=>{e.stopPropagation();const b=e.target.closest('button');if(!b||b.disabled)return;
+ if(b.dataset.m){emonth.setMonth(emonth.getMonth()+Number(b.dataset.m));drawEnd()}
+ else{period='~'+b.dataset.d;$('periodVal').textContent=periodLabel(period);$('periodVal').classList.remove('empty');closePops();validate()}};
+
+$('count').addEventListener('input',e=>e.target.value=e.target.value.replace(/\D/g,''));
+/* 인증 시간 선택 */
+const times={start:'',end:''},label={start:'시작 시간',end:'종료 시간'};
+let target='start',pick={pm:0,h:7,m:0},afterPick=null;
+const to24=()=>two(pick.h%12+(pick.pm?12:0))+':'+two(pick.m);
+/* 24시 값('13:00')을 오전/오후 표기로 */
+function fmtT(v){const [h,m]=v.split(':').map(Number);return (h>=12?'오후 ':'오전 ')+(h%12||12)+':'+two(m)}
+function setTime(k,v){times[k]=v;$(k+'Val').textContent=v?fmtT(v):'00:00';$(k+'Val').classList.toggle('empty',!v)}
+function drawTime(){$('timeNow').textContent=(pick.pm?'오후 ':'오전 ')+pick.h+':'+two(pick.m);
+ for(const b of document.querySelectorAll('#timeSheet [data-k]'))b.setAttribute('aria-pressed',pick[b.dataset.k]===+b.dataset.v)}
+function options(box,k,list){for(const [v,t] of list){const b=document.createElement('button');b.textContent=t;b.dataset.k=k;b.dataset.v=v;b.onclick=()=>{pick[k]=v;drawTime()};$(box).append(b)}}
+options('ampm','pm',[[0,'오전'],[1,'오후']]);
+options('hours','h',[1,2,3,4,5,6,7,8,9,10,11,12].map(h=>[h,h]));
+options('mins','m',[0,10,20,30,40,50].map(m=>[m,two(m)]));
+function openTime(k,then){closePops();target=k;afterPick=then||null;
+ const v=times[k]||(k==='start'?'07:00':'09:00'),[h,m]=v.split(':').map(Number);
+ pick={pm:h>=12?1:0,h:h%12||12,m};$('timeTitle').textContent=label[k];drawTime();$('timeSheet').hidden=false}
+function closeTime(){$('timeSheet').hidden=true;afterPick=null}
+$('timeSheet').onclick=e=>{if(e.target===$('timeSheet'))closeTime()};
+$('confirm').onclick=e=>{if(e.target===$('confirm'))$('confirm').hidden=true};
+$('startBtn').onclick=()=>openTime('start');$('endBtn').onclick=()=>openTime('end');
+$('timeCancel').onclick=closeTime;
+$('timeClear').onclick=()=>{setTime(target,'');closeTime()};
+$('timeOk').onclick=()=>{setTime(target,to24());const next=afterPick;closeTime();if(next)next()};
+
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>{x.setAttribute('aria-pressed',x===b);$(x.dataset.tab).hidden=x!==b})});
+
+function invite(){$('group').textContent=$('name').value.trim();$('modal').hidden=false;if(!created){created=true;addRoom({name:$('name').value.trim(),goal:$('goal').value.trim(),date,period})}}
+let missing='end';
+$('submit').onclick=()=>{closePops();
+ if(!times.start===!times.end)return invite();
+ missing=times.start?'end':'start';const have=times.start?'start':'end';
+ $('askTitle').textContent=label[missing]+'이 비어 있어요';
+ $('askText').textContent=label[have]+'('+fmtT(times[have])+')만 설정했어요.';
+ $('askFill').textContent=label[missing]+' 입력하기';
+ $('confirm').hidden=false};
+$('askClose').onclick=()=>$('confirm').hidden=true;
+$('askFill').onclick=()=>{$('confirm').hidden=true;openTime(missing,invite)};
+$('askDrop').onclick=()=>{setTime('start','');setTime('end','');$('confirm').hidden=true;invite()};
+$('goHome').onclick=()=>{for(const i of ['name','goal','count','penalty','reward'])$(i).value='';period=date='';
+ $('dateVal').textContent='YY-MM-DD';$('periodVal').textContent='기간설정';$('dateVal').classList.add('empty');$('periodVal').classList.add('empty');
+ setTime('start','');setTime('end','');document.querySelector('[data-tab="penalty"]').click();validate();toHome()};
+$('close').onclick=()=>{$('modal').hidden=true;toHome()};
+$('copy').onclick=async()=>{let ok=true;try{await navigator.clipboard.writeText('A1357')}catch(e){ok=false}
+ $('modal').hidden=true;
+ show('done')};
+</script>
+</body></html>
